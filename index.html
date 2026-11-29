@@ -33,8 +33,8 @@
 html,body{height:100%;background:#0B0D10;overflow:hidden}
 body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
 
-#viewport{position:fixed;inset:0;display:grid;place-items:center}
-#stage{width:1920px;height:1080px;position:relative;transform-origin:center center}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:top left}
 
 .slide{
   position:absolute;inset:0;background:var(--paper);color:var(--text);
@@ -183,7 +183,7 @@ html[data-lang="en"] .lang[data-l="fr"]{display:none}
   @page{size:1920px 1080px;margin:0}
   html,body{overflow:visible;height:auto;background:#fff}
   #viewport{position:static;display:block}
-  #stage{transform:none!important;width:1920px;height:auto}
+  #stage{position:static;transform:none!important;width:1920px;height:auto;transform-origin:top left}
   .slide{position:relative;display:grid!important;width:1920px;height:1080px;break-after:page;page-break-after:always;transform:none}
   .slide.bare{grid-template-rows:1fr}
   #bar,#hint,#lang{display:none}
@@ -608,7 +608,8 @@ async def search_rmes_graphs(
 
   function fit(){
     var s=Math.min(window.innerWidth/1920, window.innerHeight/1080);
-    stage.style.transform='scale('+s+')';
+    var dx=(window.innerWidth-1920*s)/2, dy=(window.innerHeight-1080*s)/2;
+    stage.style.transform='translate('+dx+'px,'+dy+'px) scale('+s+')';
   }
   function show(n){
     i=Math.max(0,Math.min(slides.length-1,n));

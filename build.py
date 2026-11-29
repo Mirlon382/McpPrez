@@ -74,7 +74,8 @@ TEMPLATE = """<!DOCTYPE html>
 
   function fit(){{
     var s=Math.min(window.innerWidth/1920, window.innerHeight/1080);
-    stage.style.transform='scale('+s+')';
+    var dx=(window.innerWidth-1920*s)/2, dy=(window.innerHeight-1080*s)/2;
+    stage.style.transform='translate('+dx+'px,'+dy+'px) scale('+s+')';
   }}
   function show(n){{
     i=Math.max(0,Math.min(slides.length-1,n));
