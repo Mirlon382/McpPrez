@@ -1,41 +1,40 @@
 #!/usr/bin/env python3
-"""Build the deck: slides.md + theme/ -> index.html (self-contained) and McpPrez.pdf.
+"""Build the deck: slides.<lang>.md + theme/ -> index.html (self-contained) and the PDFs.
 
-    uv run --with markdown build.py            # html only
-    uv run --with markdown --with playwright build.py --pdf
+    uv run --with markdown build.py                          # html, both languages
+    uv run --with markdown --with playwright build.py --pdf   # + McpPrez-fr.pdf / McpPrez-en.pdf
 
 Slides are separated by HTML comments:
 
     <!-- slide bg=night eyebrow="01 — Le problème" kicker="N × M" foot="…" spread -->
 
-A line containing only `:::` splits the slide body into columns.
-Fenced blocks tagged stats / rows / flow / prs become layout widgets:
-
-    ```stats
-    131 → 0 | marqueurs « Fixme »
-    ```
+A line containing only `:::` splits the slide body into columns, `:::full` starts a
+full-width band. Fenced blocks tagged stats / rows / flow / prs become layout widgets.
+Both language files must declare the same number of slides and the same background.
 """
 import argparse
 import base64
-import html
 import re
-import sys
 from pathlib import Path
 
 import markdown
 
 ROOT = Path(__file__).parent
 CSS = ROOT / "theme" / "deck.css"
-SLIDES = ROOT / "slides.md"
-FONTS = {
-    "fonts/plex-sans-var.woff2": "Plex Sans",
-    "fonts/plex-mono-400.woff2": "Plex Mono",
-    "fonts/plex-mono-500.woff2": "Plex Mono",
-    "fonts/newsreader-var.woff2": "Newsreader",
+LANGS = {"fr": ROOT / "slides.fr.md", "en": ROOT / "slides.en.md"}
+TITLES = {
+    "fr": "MCP à l’Insee — du POC au portefeuille de serveurs",
+    "en": "MCP at Insee — from a proof of concept to a portfolio of servers",
 }
+FONTS = [
+    "fonts/plex-sans-var.woff2",
+    "fonts/plex-mono-400.woff2",
+    "fonts/plex-mono-500.woff2",
+    "fonts/newsreader-var.woff2",
+]
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="{lang}">
+<html lang="fr" data-lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,12 +49,29 @@ TEMPLATE = """<!DOCTYPE html>
 {slides}
 <div id="bar"></div>
 </div></div>
-<div id="hint">← → · f · p</div>
+<div id="lang" role="group" aria-label="Language / Langue">
+  <button type="button" data-l="fr" aria-pressed="true">FR</button>
+  <button type="button" data-l="en" aria-pressed="false">EN</button>
+</div>
+<div id="hint">← → · f · p · l</div>
 <script>
 (function(){{
   var slides=[].slice.call(document.querySelectorAll('.slide'));
   var i=0, stage=document.getElementById('stage'), bar=document.getElementById('bar');
-  var key='mcpprez.slide';
+  var key='mcpprez.slide', lkey='mcpprez.lang';
+  var root=document.documentElement;
+
+  function setLang(l){{
+    if(l!=='fr'&&l!=='en') l='fr';
+    root.setAttribute('data-lang',l);
+    root.setAttribute('lang',l);
+    [].forEach.call(document.querySelectorAll('#lang button'),function(b){{
+      b.setAttribute('aria-pressed', b.getAttribute('data-l')===l ? 'true':'false');
+    }});
+    try{{ localStorage.setItem(lkey,l); }}catch(e){{}}
+  }}
+  function getLang(){{ return root.getAttribute('data-lang')||'fr'; }}
+
   function fit(){{
     var s=Math.min(window.innerWidth/1920, window.innerHeight/1080);
     stage.style.transform='scale('+s+')';
@@ -67,24 +83,34 @@ TEMPLATE = """<!DOCTYPE html>
     try{{ localStorage.setItem(key,i); }}catch(e){{}}
   }}
   function fromHash(){{
-    var m=/^#(\\d+)$/.exec(location.hash); return m?parseInt(m[1],10)-1:null;
+    var m=/^#(\\\\d+)$/.exec(location.hash); return m?parseInt(m[1],10)-1:null;
   }}
   window.addEventListener('resize',fit);
   document.addEventListener('keydown',function(e){{
     if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>=0){{e.preventDefault();show(i+1);}}
     else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>=0){{e.preventDefault();show(i-1);}}
-    else if(['Home'].indexOf(e.key)>=0){{show(0);}}
-    else if(['End'].indexOf(e.key)>=0){{show(slides.length-1);}}
+    else if(e.key==='Home'){{show(0);}}
+    else if(e.key==='End'){{show(slides.length-1);}}
     else if(e.key==='f'||e.key==='F'){{
       if(!document.fullscreenElement){{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}}
       else{{document.exitFullscreen&&document.exitFullscreen();}}
     }}
     else if(e.key==='p'||e.key==='P'){{window.print();}}
+    else if(e.key==='l'||e.key==='L'){{setLang(getLang()==='fr'?'en':'fr');}}
   }});
   document.addEventListener('click',function(e){{
+    if(e.target.closest('#lang')) return;
     if(e.clientX<window.innerWidth*0.28) show(i-1);
     else if(e.clientX>window.innerWidth*0.72) show(i+1);
   }});
+  [].forEach.call(document.querySelectorAll('#lang button'),function(b){{
+    b.addEventListener('click',function(){{ setLang(b.getAttribute('data-l')); }});
+  }});
+
+  var stored=null;
+  try{{ stored=localStorage.getItem(lkey); }}catch(e){{}}
+  setLang(stored||'fr');
+
   var start=fromHash();
   if(start===null){{ try{{ start=parseInt(localStorage.getItem(key)||'0',10)||0; }}catch(e){{ start=0; }} }}
   fit(); show(start);
@@ -109,10 +135,16 @@ def directives(raw: str) -> dict:
 
 
 def inline(text: str) -> str:
-    """Render inline markdown (code spans, emphasis) inside a widget cell."""
+    """Render inline markdown (code spans, emphasis) inside a widget cell.
+
+    A leading '#' would be parsed as an ATX heading — `#10` came out as `<h1>10</h1>`
+    inside a 15px mono cell — so escape it and unwrap any heading that sneaks through.
+    """
+    if text.startswith("#"):
+        text = "\\" + text
     out = markdown.markdown(text, extensions=["extra"]).strip()
-    if out.startswith("<p>") and out.endswith("</p>"):
-        out = out[3:-4]
+    out = re.sub(r"^<p>(.*)</p>$", r"\1", out, flags=re.S)
+    out = re.sub(r"^<h[1-6]>(.*)</h[1-6]>$", r"\1", out, flags=re.S)
     return out
 
 
@@ -145,14 +177,10 @@ def extract_widgets(text: str, store: list) -> str:
 
 def colour_comments(rendered: str) -> str:
     def repl(m):
-        code = m.group(2)
         out = []
-        for line in code.split("\n"):
+        for line in m.group(2).split("\n"):
             s = line.strip()
-            if s.startswith("#") or s.startswith("//"):
-                out.append(f'<span class="c">{line}</span>')
-            else:
-                out.append(line)
+            out.append(f'<span class="c">{line}</span>' if s.startswith(("#", "//")) else line)
         return f'<pre><code class="language-{m.group(1)}">' + "\n".join(out) + "</code></pre>"
 
     return re.sub(r'<pre><code class="language-([\w-]+)">(.*?)</code></pre>', repl, rendered, flags=re.S)
@@ -193,6 +221,7 @@ def build_body(raw: str, ratio: str = "") -> str:
         first["html"] = m.group(2)
 
     buf: list[str] = []
+
     def flush():
         if not buf:
             return
@@ -200,7 +229,8 @@ def build_body(raw: str, ratio: str = "") -> str:
             blocks.append(buf[0])
         else:
             cols = ratio or f"repeat({len(buf)},1fr)"
-            blocks.append(f'<div class="cols" style="grid-template-columns:{cols}">' + "".join(f"<div>{h}</div>" for h in buf) + "</div>")
+            blocks.append(f'<div class="cols" style="grid-template-columns:{cols}">'
+                          + "".join(f"<div>{h}</div>" for h in buf) + "</div>")
         buf.clear()
 
     for s in segs:
@@ -213,34 +243,35 @@ def build_body(raw: str, ratio: str = "") -> str:
     return "\n".join(b for b in blocks if b.strip())
 
 
-def section(i: int, total: int, raw: str, content: str, cover: bool, end: bool) -> str:
-    bg = raw.get("bg", "paper")
+def slide_inner(i: int, total: int, raw: dict, content: str, cover: bool, end: bool) -> str:
     body_cls = "body" + (" spread" if raw.get("spread") else "") + (" dense" if raw.get("dense") else "")
-    if cover or end:
-        cls = "slide bare" if not end else "slide"
+    foot = (f'<div class="foot"><div>{raw.get("foot", "")}</div>'
+            f'<div class="num">{i:02d} / {total:02d}</div></div>')
+
+    if cover:
+        meta = "".join(f"<div>{m.strip()}</div>" for m in raw.get("meta", "").split("|") if m.strip())
+        content = content.replace("<p>", '<p class="lead">', 1) if "<p>" in content else content
+        eyebrow = f'<div class="eyebrow">{raw.get("eyebrow", "")}</div>' if raw.get("eyebrow") else ""
+        return (f'<div class="cover"><div style="display:grid;gap:28px;align-content:center">{eyebrow}{content}</div>'
+                f'<div><div class="rule"></div><div class="meta">{meta}</div></div></div>')
+
+    if end:
         head = ""
-        if end and raw.get("eyebrow"):
+        if raw.get("eyebrow"):
             head = (f'<div class="head"><div class="eyebrow">{raw["eyebrow"]}</div>'
                     f'<div class="kicker">{raw.get("kicker", "")}</div></div>')
-        foot = (f'<div class="foot"><div>{raw.get("foot", "")}</div>'
-                f'<div class="num">{i:02d} / {total:02d}</div></div>') if raw.get("foot") else ""
-        return (f'<section class="{cls}" data-bg="{bg}">{head}'
-                f'<div class="{"cover" if cover else "end"}">{content}</div>{foot}</section>')
+        return f'{head}<div class="end">{content}</div>{foot}'
 
     head = (f'<div class="head"><div class="eyebrow">{raw.get("eyebrow", "")}</div>'
             f'<div class="kicker">{raw.get("kicker", "")}</div></div>')
-    foot = (f'<div class="foot"><div>{raw.get("foot", "")}</div>'
-            f'<div class="num">{i:02d} / {total:02d}</div></div>')
-    return (f'<section class="slide" data-bg="{bg}">{head}'
-            f'<div class="{body_cls}">{content}</div>{foot}</section>')
+    return f'{head}<div class="{body_cls}">{content}</div>{foot}'
 
 
-def cover_content(rendered: str, raw: dict) -> str:
-    meta = "".join(f"<div>{m.strip()}</div>" for m in raw.get("meta", "").split("|") if m.strip())
-    rendered = rendered.replace("<p>", '<p class="lead">', 1) if "<p>" in rendered else rendered
-    eyebrow = f'<div class="eyebrow">{raw.get("eyebrow", "")}</div>' if raw.get("eyebrow") else ""
-    return (f'<div style="display:grid;gap:28px;align-content:center">{eyebrow}{rendered}</div>'
-            f'<div><div class="rule"></div><div class="meta">{meta}</div></div>')
+def parse(path: Path):
+    src = path.read_text(encoding="utf-8")
+    parts = re.split(r"<!--\s*slide:?\s*(.*?)\s*-->", src, flags=re.S)
+    blocks = parts[1:]
+    return [(directives(blocks[k]), blocks[k + 1]) for k in range(0, len(blocks) - 1, 2)]
 
 
 def main():
@@ -248,36 +279,37 @@ def main():
     ap.add_argument("--pdf", action="store_true")
     args = ap.parse_args()
 
-    src = SLIDES.read_text(encoding="utf-8")
-    parts = re.split(r"<!--\s*slide:?\s*(.*?)\s*-->", src, flags=re.S)
-    preamble, blocks = parts[0], parts[1:]
-
-    pairs = [(directives(blocks[k]), blocks[k + 1]) for k in range(0, len(blocks) - 1, 2)]
-    total = len(pairs)
+    decks = {lang: parse(path) for lang, path in LANGS.items()}
+    counts = {lang: len(slides) for lang, slides in decks.items()}
+    if len(set(counts.values())) != 1:
+        raise SystemExit(f"slide counts differ between languages: {counts}")
+    total = counts["fr"]
 
     css = CSS.read_text(encoding="utf-8")
     for rel in FONTS:
         b64 = base64.b64encode((ROOT / "theme" / rel).read_bytes()).decode()
         css = css.replace(f"url({rel})", f"url(data:font/woff2;base64,{b64})")
 
-    slides = []
-    for n, (raw, text) in enumerate(pairs, start=1):
-        rendered = build_body(text, raw.get("ratio", ""))
-        if raw.get("layout") == "cover":
-            inner = cover_content(rendered, raw)
-            slides.append(section(n, total, raw, inner, True, False))
-        elif raw.get("layout") == "end":
-            slides.append(section(n, total, raw, rendered, False, True))
-        else:
-            slides.append(section(n, total, raw, rendered, False, False))
+    sections = []
+    for n in range(1, total + 1):
+        inners, bgs, bare = {}, set(), False
+        for lang, slides in decks.items():
+            raw, text = slides[n - 1]
+            inners[lang] = slide_inner(n, total, raw, build_body(text, raw.get("ratio", "")),
+                                       raw.get("layout") == "cover", raw.get("layout") == "end")
+            bgs.add(raw.get("bg", "paper"))
+            bare = bare or raw.get("layout") == "cover"
+        if len(bgs) != 1:
+            raise SystemExit(f"slide {n}: background differs between languages: {bgs}")
+        cls = "slide bare" if bare else "slide"
+        inner = "".join(f'<div class="lang" data-l="{l}">{h}</div>' for l, h in inners.items())
+        sections.append(f'<section class="{cls}" data-bg="{bgs.pop()}">{inner}</section>')
 
-    title = re.search(r"title:\s*(.+)", preamble)
     out = TEMPLATE.format(
-        lang="fr",
-        title=(title.group(1).strip() if title else "McpPrez"),
-        description="MCP à l'Insee — du POC au portefeuille de serveurs",
+        title=TITLES["fr"],
+        description="Un protocole, un POC, un gabarit, et un agent qui pousse des pull requests.",
         css=css,
-        slides="\n".join(slides),
+        slides="\n".join(sections),
     )
 
     # inline local images so the single file can be mailed as-is
@@ -292,7 +324,7 @@ def main():
     out = re.sub(r'src="((?:assets|theme)/[^"]+)"', img, out)
     target = ROOT / "index.html"
     target.write_text(out, encoding="utf-8")
-    print(f"{total} slides -> {target} ({len(out) / 1024:.0f} KB)")
+    print(f"{total} slides × {len(LANGS)} languages -> {target} ({len(out) / 1024:.0f} KB)")
 
     if args.pdf:
         import asyncio
@@ -303,13 +335,17 @@ def main():
                 b = await p.chromium.launch()
                 pg = await b.new_page(viewport={"width": 1920, "height": 1080})
                 await pg.goto(target.as_uri(), wait_until="load")
-                await pg.wait_for_timeout(600)
-                await pg.pdf(path=str(ROOT / "McpPrez.pdf"), width="1920px", height="1080px",
-                             print_background=True, prefer_css_page_size=False)
+                await pg.wait_for_timeout(500)
+                for lang in LANGS:
+                    await pg.evaluate(f"document.documentElement.setAttribute('data-lang','{lang}')")
+                    await pg.wait_for_timeout(250)
+                    name = ROOT / f"McpPrez-{lang}.pdf"
+                    await pg.pdf(path=str(name), width="1920px", height="1080px",
+                                 print_background=True, prefer_css_page_size=False)
+                    print(f"pdf -> {name.name}")
                 await b.close()
 
         asyncio.run(pdf())
-        print("pdf -> McpPrez.pdf")
 
 
 if __name__ == "__main__":

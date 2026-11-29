@@ -153,6 +153,17 @@ img{display:block;max-width:100%;height:auto}
 #bar{position:absolute;left:0;bottom:0;height:2px;background:var(--accent);width:0;transition:width .25s ease}
 #hint{position:fixed;right:16px;bottom:12px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:#5A6068;text-transform:uppercase}
 
+/* — language — */
+.lang{display:contents}
+html[data-lang="fr"] .lang[data-l="en"],
+html[data-lang="en"] .lang[data-l="fr"]{display:none}
+#lang{position:fixed;top:13px;right:15px;z-index:9;display:flex;border:1px solid #343A42;background:#0B0D10;font-family:var(--mono)}
+#lang button{appearance:none;border:0;background:transparent;color:#8A9098;font:inherit;font-size:11px;letter-spacing:.14em;padding:6px 12px;cursor:pointer;line-height:1}
+#lang button[aria-pressed="true"]{background:var(--accent);color:#FFF8F4}
+#lang button:hover{color:#EDE8DC}
+#lang button[aria-pressed="true"]:hover{color:#FFF8F4}
+#lang button:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+
 /* — motion — */
 .slide.on .head,.slide.on .body,.slide.on .foot{animation:rise .45s cubic-bezier(.22,.7,.3,1) both}
 .slide.on .body{animation-delay:.05s}
@@ -167,6 +178,6 @@ img{display:block;max-width:100%;height:auto}
   #stage{transform:none!important;width:1920px;height:auto}
   .slide{position:relative;display:grid!important;width:1920px;height:1080px;break-after:page;page-break-after:always;transform:none}
   .slide.bare{grid-template-rows:1fr}
-  #bar,#hint{display:none}
+  #bar,#hint,#lang{display:none}
   .slide .head,.slide .body,.slide .foot{animation:none!important;opacity:1!important;transform:none!important}
 }

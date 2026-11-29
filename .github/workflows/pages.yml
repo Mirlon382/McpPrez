@@ -19,16 +19,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install markdown
-      - run: python build.py
+
+      - name: build the deck
+        run: |
+          pip install markdown
+          python build.py
+
+      - name: check the build is reproducible
+        run: |
+          cp index.html /tmp/built.html
+          python build.py > /dev/null
+          diff -q /tmp/built.html index.html
+
       - name: stage
         run: |
           mkdir -p _site
-          cp index.html McpPrez.pdf _site/ 2>/dev/null || cp index.html _site/
-          cp slides.md _site/
+          cp index.html McpPrez-fr.pdf McpPrez-en.pdf _site/
+          printf 'User-agent: *\nAllow: /\n' > _site/robots.txt
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
