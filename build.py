@@ -23,8 +23,8 @@ ROOT = Path(__file__).parent
 CSS = ROOT / "theme" / "deck.css"
 LANGS = {"fr": ROOT / "slides.fr.md", "en": ROOT / "slides.en.md"}
 TITLES = {
-    "fr": "MCP à l’Insee — du POC au portefeuille de serveurs",
-    "en": "MCP at Insee — from a proof of concept to a portfolio of servers",
+    "fr": "Connecter les LLM à l’Insee — une étude de cas sur MCP",
+    "en": "Connecting LLMs to Insee — a case study on MCP",
 }
 FONTS = [
     "fonts/plex-sans-var.woff2",
@@ -308,7 +308,7 @@ def main():
 
     out = TEMPLATE.format(
         title=TITLES["fr"],
-        description="Un protocole, un POC, un gabarit, et un agent qui pousse des pull requests.",
+        description="De McpDiffusion à un portefeuille de serveurs MCP ouverts sur les données de l’Insee.",
         css=css,
         slides="\n".join(sections),
     )

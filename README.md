@@ -1,7 +1,20 @@
 # McpPrez
 
-**MCP à l’Insee — du POC au portefeuille de serveurs** · *MCP at Insee — from a proof of concept to a portfolio of servers*
-15 slides, ~15 minutes. Français et anglais, avec un bouton **FR / EN** dans la présentation.
+**Connecter les LLM à l’Insee — une étude de cas sur MCP** · *Connecting LLMs to Insee — a case study on MCP*
+21 slides, une heure, pour un public de data scientists. Français et anglais, avec un bouton **FR / EN** dans la présentation.
+
+## Le fil de la présentation
+
+| Slides | Étape |
+|---|---|
+| 2 – 3 | MCP en une slide (des outils devant les données), puis l’histoire en six étapes, de mars à novembre 2026 |
+| 4 – 5 | **McpDiffusion** : le premier POC, et ce qu’il a appris |
+| 6 – 8 | la découpe en trois briques, le retrait d’insee.fr, **McpRmes** et **McpMelodi** |
+| 9 – 12 | la passerelle : l’idée (**mcpgateway**), deux passerelles (publique, interne), **MCPortal** en Rust, les essais de modèles de décision |
+| 13 – 14 | **McpSquelette** : le socle commun, puis empaqueter et livrer |
+| 15 – 16 | les prototypes : **insee-viz-mcp** (MCP App) et **mcp_skills** |
+| 17 – 20 | publier : ce que l’ouverture permet, le travail avec un agent, l’audit des bases |
+| 21 | le portefeuille |
 
 ## Ce qu’il y a dans le dépôt
 
@@ -11,7 +24,7 @@
 | `slides.en.md` | la même, en anglais, slide pour slide |
 | `theme/deck.css` | couleurs, typographie, grilles, bascule de langue |
 | `theme/fonts/` | Newsreader + IBM Plex Sans/Mono, embarquées dans le fichier produit |
-| `assets/` | la figure réellement rendue par DataVizMCP |
+| `assets/` | la figure réellement rendue par insee-viz-mcp |
 | `build.py` | Markdown → `index.html` autonome, + les deux PDF avec `--pdf` |
 | `index.html` | la version à ouvrir, servir ou envoyer — un seul fichier, rien à installer |
 | `McpPrez-fr.pdf`, `McpPrez-en.pdf` | la version à joindre à un mail, une page 16:9 par slide |
@@ -22,9 +35,9 @@ sinon, et vérifie aussi que le fond (`bg`) est identique de part et d’autre.
 ## Écrire une slide
 
 ```markdown
-<!-- slide bg=night eyebrow="06 — La découpe" kicker="19 novembre 2026" foot="Mirlon382/McpRmes" -->
+<!-- slide bg=night eyebrow="05 — La découpe" kicker="Septembre 2026" foot="commit 3c7c92b" -->
 
-## Découper, ce n’est pas diviser : c’est nommer les frontières.
+## Trois briques, chacune utilisable seule, toutes assemblables.
 
 Un paragraphe.
 :::
@@ -71,13 +84,18 @@ Tant que Pages n’est pas activé, le job `build` passe et seul le job `deploy`
 
 ## Envoyer par mail
 
-Joindre `McpPrez-fr.pdf` ou `McpPrez-en.pdf` (≈ 330 Ko, une page par slide, 16:9). Aucune police
+Joindre `McpPrez-fr.pdf` ou `McpPrez-en.pdf` (une page par slide, 16:9). Aucune police
 à installer : elles sont embarquées dans le PDF.
 
 ## Contenu et sources
 
-Les chiffres cités viennent des dépôts eux-mêmes : `docs/report.md` de McpDiffusion, les comptages
-de McpRmes et McpMelodi, `docs/conformity.md` d’insee-viz-mcp, la spécification MCP `2026-07-28`.
+Les chiffres cités viennent des dépôts eux-mêmes : `docs/report.md` et `docs/proposal-split-3-servers.md`
+de McpDiffusion, les README de McpRmes, McpMelodi, MCPortal et mcp_skills, `bench/REPORT.md` de
+mcpgateway (branche `feat/clef-search`), `docs/conformity.md` d’insee-viz-mcp, l’historique GitHub des
+issues et des pull requests, la spécification MCP `2026-07-28`. Le retrait d’insee.fr repose sur un
+constat d’usage, pas sur une mesure. La chronologie (mois par mois, de mars à novembre 2026) est celle de
+l’auteur : les dépôts ont été rendus publics progressivement à partir d’août, leurs dates de création
+sont donc postérieures au travail.
 Chaque dépôt porte l’étiquette bêta ; aucun n’est un produit officiel de l’Insee.
 
 ## Crédits
@@ -85,4 +103,4 @@ Chaque dépôt porte l’étiquette bêta ; aucun n’est un produit officiel de
 Polices : Newsreader (Production Type, pour Google) et IBM Plex Sans / Mono (IBM), sous
 SIL Open Font License 1.1 — texte complet dans `theme/fonts/OFL.txt`. Ces licences couvrent les
 fichiers de police, pas le contenu de la présentation.
-La figure de la slide 9 est un rendu du serveur DataVizMCP (`Mirlon382/insee-viz-mcp`).
+La figure de la slide 15 est un rendu du serveur insee-viz (`Mirlon382/insee-viz-mcp`).

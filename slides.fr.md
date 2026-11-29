@@ -1,97 +1,57 @@
-title: MCP à l’Insee — du POC au portefeuille de serveurs
-description: Un protocole, un POC, un gabarit, et un agent qui pousse des pull requests.
+title: Connecter les LLM à l’Insee — une étude de cas sur MCP
+description: De McpDiffusion à un portefeuille de serveurs MCP ouverts sur les données de l’Insee.
 
-<!-- slide layout=cover bg=night eyebrow="Model Context Protocol · Insee · novembre 2026" kicker="15 slides · 15 minutes" meta="mirlon — Insee · novembre 2026|Sources et dépôts en fin de présentation" -->
+<!-- slide layout=cover bg=night eyebrow="Model Context Protocol" meta="mirlon — Insee · novembre 2026" -->
 
-# Donner à un modèle<br>les moyens de lire<br>les données publiques
+# Connecter les LLM<br>à l’Insee
 
-Du premier serveur MCP à un portefeuille de serveurs : le protocole, un POC, un gabarit, et un agent qui pousse des *pull requests*.
+Une étude de cas sur MCP.
 
-<!-- slide bg=paper eyebrow="01 — Le problème" spread kicker="N clients × M sources" foot="Le protocole ne remplace pas les sources : il remplace les raccords" -->
+<!-- slide bg=night eyebrow="01 — MCP, en une slide" spread kicker="Model Context Protocol" foot="Un standard ouvert : le même serveur sert Claude, ChatGPT ou un éditeur de code" -->
 
-## Chaque client parle sa langue.<br>Chaque source a la sienne.
+## MCP expose des outils qui font l’interface avec les données de l’Insee.
 
 <figure>
-<svg viewBox="0 0 780 430" role="img" aria-label="Quatre clients reliés à trois sources">
-<text x="0" y="14" class="m">AVANT — INTÉGRATIONS DÉDIÉES, 12 RACCORDS</text>
-<line class="ln" x1="180" y1="92" x2="520" y2="120"/><line class="ln" x1="180" y1="92" x2="520" y2="212"/><line class="ln" x1="180" y1="92" x2="520" y2="304"/>
-<line class="ln" x1="180" y1="176" x2="520" y2="120"/><line class="ln" x1="180" y1="176" x2="520" y2="212"/><line class="ln" x1="180" y1="176" x2="520" y2="304"/>
-<line class="ln" x1="180" y1="260" x2="520" y2="120"/><line class="ln" x1="180" y1="260" x2="520" y2="212"/><line class="ln" x1="180" y1="260" x2="520" y2="304"/>
-<line class="ln" x1="180" y1="344" x2="520" y2="120"/><line class="ln" x1="180" y1="344" x2="520" y2="212"/><line class="ln" x1="180" y1="344" x2="520" y2="304"/>
-<text x="0" y="98">Claude</text><text x="0" y="182">ChatGPT</text><text x="0" y="266">VS Code</text><text x="0" y="350">Cursor</text>
-<text x="536" y="126">insee.fr</text><text x="536" y="218">Melodi</text><text x="536" y="310">RMeS</text>
-<text x="0" y="404" class="m">QUATRE CLIENTS × TROIS SOURCES = DOUZE VOCABULAIRES à TENIR</text>
+<svg viewBox="0 0 780 300" role="img" aria-label="Un modèle, un serveur MCP, les données de l’Insee">
+<rect class="box" x="0" y="96" width="200" height="108"/>
+<text x="16" y="130">Un LLM</text><text x="16" y="160" class="m">CLAUDE, CHATGPT,</text><text x="16" y="182" class="m">UN ÉDITEUR…</text>
+<line class="ln-a" x1="200" y1="150" x2="290" y2="150"/><text x="206" y="134" class="m">APPEL</text>
+<rect class="box" x="290" y="60" width="200" height="180"/>
+<text x="306" y="94">Serveur MCP</text><line class="ln" x1="306" y1="108" x2="474" y2="108"/>
+<text x="306" y="140" class="m">OUTIL</text><text x="306" y="170" class="m">OUTIL</text><text x="306" y="200" class="m">OUTIL</text>
+<line class="ln-a" x1="490" y1="120" x2="580" y2="96"/><line class="ln-a" x1="490" y1="180" x2="580" y2="204"/>
+<rect class="box" x="580" y="70" width="200" height="52"/><text x="596" y="102">Melodi</text>
+<rect class="box" x="580" y="178" width="200" height="52"/><text x="596" y="210">RMeS</text>
+<text x="580" y="262" class="m">DONNÉES INSEE</text>
 </svg>
+<figcaption>Le modèle ne lit pas la base : il appelle un outil, qui interroge la source et rend la réponse.</figcaption>
 </figure>
 :::
-<figure>
-<svg viewBox="0 0 780 430" role="img" aria-label="Quatre clients reliés par MCP à deux serveurs">
-<text x="0" y="14" class="m">APRÈS — UN PROTOCOLE, 6 RACCORDS</text>
-<line class="ln-a" x1="180" y1="92" x2="330" y2="212"/><line class="ln-a" x1="180" y1="176" x2="330" y2="212"/>
-<line class="ln-a" x1="180" y1="260" x2="330" y2="212"/><line class="ln-a" x1="180" y1="344" x2="330" y2="212"/>
-<rect class="box" x="330" y="186" width="96" height="52"/>
-<text x="378" y="218" text-anchor="middle" fill="var(--accent)">MCP</text>
-<line class="ln-a" x1="426" y1="212" x2="540" y2="140"/><line class="ln-a" x1="426" y1="212" x2="540" y2="290"/>
-<text x="0" y="98">Claude</text><text x="0" y="182">ChatGPT</text><text x="0" y="266">VS Code</text><text x="0" y="350">Cursor</text>
-<text x="556" y="146">McpRmes</text><text x="556" y="296">McpMelodi</text>
-<text x="0" y="404" class="m">QUATRE CLIENTS + DEUX SERVEURS = SIX RACCORDS, UN SEUL CONTRAT</text>
-</svg>
-</figure>
-
-<!-- slide bg=night eyebrow="02 — Le protocole" spread kicker="JSON-RPC 2.0 · révision 2026-07-28" foot="La même sémantique sur chaque transport" -->
-
-## Trois participants, trois primitives, deux transports.
-
-<figure>
-<svg viewBox="0 0 780 340" role="img" aria-label="Hôte, clients, serveurs">
-<rect class="box" x="0" y="34" width="330" height="250"/>
-<text x="0" y="20" class="m">HÔTE</text>
-<text x="18" y="66" font-size="20">Claude Code</text>
-<line class="ln" x1="16" y1="84" x2="314" y2="84"/>
-<text x="18" y="122">client 1</text><text x="18" y="166">client 2</text><text x="18" y="210">client 3</text>
-<text x="18" y="262" class="m">UNE CONNEXION PAR SERVEUR</text>
-<line class="ln-a" x1="330" y1="116" x2="500" y2="80"/><line class="ln-a" x1="330" y1="160" x2="500" y2="166"/><line class="ln-a" x1="330" y1="204" x2="500" y2="252"/>
-<rect class="box" x="500" y="56" width="240" height="48"/><text x="516" y="86">serveur A</text>
-<rect class="box" x="500" y="142" width="240" height="48"/><text x="516" y="172">serveur B</text>
-<rect class="box" x="500" y="228" width="240" height="48"/><text x="516" y="258">serveur C</text>
-</svg>
-<figcaption>L’hôte est l’application ; le client est le câble ; le serveur, la prise.</figcaption>
-</figure>
-:::
-**Tools** — des fonctions que le modèle appelle. **Resources** — du contexte adressable. **Prompts** — des gabarits de tâche.
-
-**Elicitation** — le serveur demande une précision à l’utilisateur, au milieu d’un appel.
-
-**Utilitaires** — progression, annulation, souscriptions, pagination, cache, erreurs typées.
-
 ```rows
-stdio | JSON délimité par saut de ligne, dans un sous-processus lancé par le client
-Streamable HTTP | un POST par message vers un point d’entrée unique ; réponse JSON ou flux SSE
+Le modèle | reçoit une question en langage naturel et choisit l’outil qui peut y répondre
+L’outil | une fonction, décrite par un nom, des paramètres et une phrase : c’est tout ce que le modèle en voit
+La donnée | reste à l’Insee : l’outil interroge la source à la demande et rend un résultat à jour
+Le standard | un serveur écrit une fois fonctionne avec tous les clients qui parlent MCP
 ```
 
-<!-- slide bg=night eyebrow="03 — Ce qui a changé" kicker="La révision qui rend un serveur déployable" foot="spécification 2026-07-28 · modelcontextprotocol.io" -->
+Tout ce qui suit est une histoire d’outils : lesquels exposer, comment les découper, comment les livrer.
 
-## Le protocole a cessé d’être une session pour devenir une requête.
+<!-- slide bg=paper eyebrow="02 — L’histoire en six étapes" spread kicker="Mars → novembre 2026" foot="Rendu public progressivement, à partir d’août 2026" -->
 
-### Sans état
-Plus de poignée de main `initialize` : chaque requête porte sa version et ses capacités dans `params._meta`. La découverte se fait par `server/discover`.
-:::
-### Conséquence
-Plusieurs répliques derrière un répartiteur, sans affinité de session. Un serveur MCP devient un service web ordinaire — donc opérable.
-:::
-### Extensions
-**Tasks** (bêta) pour les traitements longs, **Skills over MCP** (bêta) pour livrer des modes d’emploi, **MCP Apps** (stable) pour l’interface.
-:::full
+## Un serveur, puis trois, puis deux — et de quoi en fabriquer d’autres.
 
-```rows
-Avant | `initialize` ouvrait une session ; l’identifiant de session voyageait ensuite dans un en-tête
-Après | chaque requête est autoportante : version et capacités dans `params._meta`
-Effet | un serveur sans état, donc plusieurs répliques derrière un répartiteur — sans affinité
+```flow
+1 · mars → août | McpDiffusion | Un serveur, trois sources Insee, douze outils : le POC.
+2 · septembre | insee.fr retiré | La découpe en trois briques, puis le retrait d’insee.fr : la recherche web fait aussi bien.
+3 · octobre | Deux serveurs | McpMelodi et McpRmes prennent leur autonomie.
+4 · oct. → nov. | La passerelle | mcpgateway en Python, puis MCPortal en Rust.
+5 · novembre | McpSquelette | Le socle technique commun : un serveur MCP nu, empaqueté, livrable.
+6 · novembre | Prototypes | insee-viz, une MCP App ; mcp_skills, des skills servis en MCP.
 ```
 
-La compatibilité avec les versions à initialisation est assurée par détection d’époque, pas par rupture. Et trois choses que je n’ai pas eu à écrire, qui décident pourtant de la mise en production : l’authentification, les tâches longues, l’affichage.
+> Le fil rouge : l’ouverture. Depuis août, les dépôts deviennent publics un à un — c’est ce qui permet à une IA d’auditer, d’ouvrir des issues et de coder, et à chacun de juger sur pièces.
 
-<!-- slide bg=paper eyebrow="04 — Le premier POC" spread kicker="McpDiffusion · InseeFrLab · 3 août 2026" foot="Étiquette assumée : bêta, données figées à juillet 2026" -->
+<!-- slide bg=paper eyebrow="03 — Le premier POC" spread kicker="McpDiffusion · mars → août 2026 · InseeFrLab" foot="Étiquette assumée : bêta, données figées à juillet 2026" -->
 
 ## Trois sources Insee, un seul point d’entrée.
 
@@ -117,88 +77,157 @@ RMeS | 3 outils — graphes nommés, description d’une ressource, SPARQL libre
 # 42 graphes : naf2025, cpfr21, coicop2018…
 ```
 
-Chaque requête porte sa version dans `params._meta`. Le serveur ne garde rien entre deux appels.
+Le modèle ne reçoit ni URL ni documentation d’API : un nom d’outil, un schéma d’entrée, une description.
 
-<!-- slide bg=paper eyebrow="05 — Ce que le POC a appris" kicker="55 commits · 107 fichiers · +6 880 / −3 897" foot="docs/report.md — rapport de refonte, branche feat/refacto-clean-archi-2" spread -->
+<!-- slide bg=paper eyebrow="04 — Ce que le POC a appris" kicker="McpDiffusion · mars → août 2026" foot="docs/report.md — rapport de refonte de McpDiffusion" spread -->
 
 ## Le code marchait.<br>Le serveur, non.
 
-```stats
-131 → 0 | marqueurs « Fixme » après revue
-7 → 31 | variables de configuration, typées
-23 → 58 | modules nommés par responsabilité
-```
+### Des dépendances
+Trois sources dans un seul processus : la même image, le même déploiement, le même redémarrage.
 
-1. **Une dépendance d’infrastructure cachée.** Sans Elasticsearch, un seul outil sur onze répond. Le reste échoue — et le disait mal.
-2. **Des erreurs qui n’arrivaient jamais au client.** `ApiError` n’hérite pas de `TransportError` : l’exception traversait la frontière sans message.
-3. **Un seul processus, douze outils.** Douze descriptions dans la fenêtre de contexte, pour des questions qui n’en demandent qu’une ou deux.
-4. **Un déploiement, trois métiers.** Redémarrer le serveur pour changer le scraping d’insee.fr, c’est coupler deux choses qui n’ont rien à voir.
+Elasticsearch ne sert qu’aux recherches insee.fr et Melodi. RMeS n’en a aucun besoin — et en dépendait quand même.
+:::
+### Des redondances
+Douze descriptions d’outils chargées dans chaque conversation, pour des questions qui n’en demandent qu’une ou deux.
 
-> Un serveur MCP n’est pas un script qui expose des fonctions : c’est un service, avec ses pannes et ses silences.
+Cinq outils insee.fr qui refont ce que la recherche web du client fait déjà.
+:::full
 
-<!-- slide bg=night eyebrow="06 — La découpe" spread kicker="19 novembre 2026 · un serveur, une source" foot="Mirlon382/McpRmes · Mirlon382/McpMelodi · Etalab 2.0" -->
+> La suite de l’histoire tient en deux gestes : couper les dépendances, supprimer les redondances.
 
-## Découper, ce n’est pas diviser : c’est nommer les frontières.
+<!-- slide bg=night eyebrow="05 — La découpe" spread kicker="Septembre 2026 · 112 fichiers, aucun outil renommé" foot="docs/proposal-split-3-servers.md · commit 3c7c92b" -->
 
-### McpRmes — le sens
-Trois outils sur le point SPARQL que n’importe qui interroge à la main. **711 graphes, 4 476 969 triplets**, dont 645 rapports de qualité et 42 nomenclatures.
-
-Aucune dépendance locale : RMeS dit ce que les statistiques *veulent dire*. Les écritures sont refusées avant tout envoi, et un `LIMIT` est ajouté aux requêtes qui n’en ont pas.
+## Trois briques, chacune utilisable seule, toutes assemblables.
 
 ```rows
-search_rmes_graphs | quels graphes existent, par famille
-describe_rmes_resource | toutes les propriétés d’une URI, dans les deux sens
-run_rmes_sparql | le reste, en SPARQL libre — borné
+Même connecteur | HTTP MCP, même poignée de main, mêmes codes d’erreur, même format de journal, même route de santé
+Aucun état partagé | son processus, son port, son environnement, sa limite de débit, son périmètre de panne
+Dépendances honnêtes | une brique ne déclare que ce qu’elle utilise : RMeS n’embarque plus Elasticsearch
+Tout sous-ensemble | une, deux ou trois briques — et l’ancien tout-en-un, devenu un assemblage
+Aucune sœur connue | une brique n’importe pas l’autre ; le routage entre briques part à la passerelle
+Ses propres consignes | le texte de poignée de main est écrit par brique
+```
+:::
+```text
+packages/
+  core/      create_server(), réglages,
+             erreurs, journaux, /health
+  insee/     5 outils — insee.fr
+  melodi/    3 outils
+  rmes/      3 outils — sans Elasticsearch
+
+src/mcpdiffusion/   l’agrégat : monte les trois,
+                    11 outils, noms inchangés
+bricks.yaml         une source pour compose,
+                    les .env et le registre
+```
+
+L’outil de retour utilisateur quitte l’agrégat : 12 → 11 outils. Un `SKILL.md` par brique.
+
+<!-- slide bg=paper eyebrow="06 — Retirer insee.fr" spread kicker="Septembre 2026 · un constat d’usage, pas un benchmark" foot="InseeFrLab/McpDiffusion · PR #11 « Clean mcp from insee tools »" -->
+
+## Le meilleur outil est parfois celui qu’on supprime.
+
+### Ce que la brique coûtait
+Cinq outils, un index Elasticsearch des publications à tenir à jour, et un scraper du HTML public — `trafilatura`, `bs4` — qui casse dès que la page change.
+:::
+### Ce que le client sait déjà faire
+Chercher une publication sur insee.fr et la lire : la recherche web intégrée aux clients le fait aussi bien, souvent mieux, sans rien à maintenir de notre côté.
+:::
+### Ce qui reste
+Ce que la recherche web ne sait pas faire : des observations filtrées par code de modalité (Melodi), des métadonnées interrogées en SPARQL (RMeS).
+:::full
+
+> Un outil MCP mérite sa place là où il fait mieux que ce que le client possède déjà. Ailleurs, c’est du contexte consommé et du code à entretenir.
+
+Cinq outils sur douze en moins : le portefeuille se concentre sur deux serveurs.
+
+<!-- slide bg=night eyebrow="07 — Deux serveurs" spread kicker="Octobre 2026 · un dépôt par source" foot="Mirlon382/McpRmes · Mirlon382/McpMelodi · licence Etalab 2.0" -->
+
+## Un serveur par source, un contrat par serveur.
+
+### McpRmes — le sens
+**Sept outils** en lecture seule, 94 tests. Quatre posent les questions qu’un modèle écrirait mal en SPARQL ; trois donnent l’accès brut.
+
+```rows
+Questions | `search_concepts`, `describe_scheme`, `walk_hierarchy`, `get_quality_report`
+Accès brut | `search_rmes_graphs`, `describe_rmes_resource`, `run_rmes_sparql`
+Garde-fous | écritures et `SERVICE` refusés avant tout envoi ; `LIMIT` ajouté et signalé ; pagination
+Contexte | la table des vocabulaires est une ressource, `rmes://vocabularies` : payée seulement si on écrit du SPARQL
 ```
 :::
 ### McpMelodi — la mesure
-Trois outils, dont un qui ne demande rien : l’API publique, sans clé. **163 jeux de données, 31 champs de métadonnées**.
-
-Les deux outils de recherche attendent un index Elasticsearch qui n’est pas encore publié. Sans `ES_HOST`, le serveur démarre quand même et répond par un message qui dit précisément ce qui manque.
+**Trois outils** en lecture seule, 32 tests. Un seul n’a besoin de rien : l’API publique, sans clé.
 
 ```rows
-get_melodi_observations | les lignes d’un jeu de données, filtrées — sans index
-search_melodi_datasets | quel jeu couvre ce sujet, et quelles colonnes
-search_melodi_modalities | le code exact d’une modalité
+Sans index | `get_melodi_observations` — les lignes d’un jeu de données, filtrées
+Avec index | `search_melodi_datasets`, `search_melodi_modalities` — un index Elasticsearch pas encore publié
+Dégradation | sans `ES_HOST`, le serveur démarre et répond par un message qui dit précisément ce qui manque
 ```
+:::full
+Gagné : deux cycles de vie, deux périmètres de panne, deux contextes d’outils. Perdu : une question qui traverse les deux sources demande deux serveurs — ce qu’une passerelle doit réparer.
 
-Ce qui a été gagné : deux cycles de vie, deux périmètres de panne, deux contextes d’outils. Ce qui a été perdu : une question qui traverse les deux sources demande maintenant deux appels — ce qu’un agrégateur doit réparer.
-
-<!-- slide bg=paper eyebrow="07 — Le gabarit" spread spread kicker="McpSquelette · 16 novembre 2026 · « Just the tools. »" foot="Python 3.12 · FastMCP 4 · uv · une seule commande pour démarrer" -->
-
-## Ce qui restait à écrire à chaque fois, écrit une fois.
-
-Quatre serveurs plus tard, la même liste revenait. Le gabarit la prend en charge : vous écrivez vos modèles et vos fonctions d’outil, le reste est déjà là — et il ne demande pas de connaître le protocole.
-
-```rows
-Configuration | une classe typée, lue de l’environnement ou d’un `.env`
-Journalisation | une ligne par événement, niveau réglable, middleware requête et outil
-Limitation | fenêtre glissante par adresse cliente, 100 req/min par défaut
-Contrat d’erreur | un type d’exception dont le message atteint réellement l’appelant, avec des codes
-Hôtes et origines | contrôle de `Host` et `Origin` contre une liste blanche
-```
-:::
-```rows
-Durée de vie | un client HTTP et un magasin d’état, ouverts au démarrage, fermés à l’arrêt
-Conteneur | multi-étapes, non-root, healthcheck, uv épinglé, construction reproductible
-Kubernetes | Service, Deployment, Ingress, avec les variables qui comptent
-Transports | Streamable HTTP pour un serveur déployé, stdio pour un client qui lance le processus
-Portes qualité | ruff, pytest qui parle le vrai protocole, les deux à chaque push
-```
-
-Et un mode d’emploi pour l’agent : `skills/mcpsquelette/SKILL.md`, plus `scripts/new_tool.py` qui écrit un outil dans ses quatre fichiers, avec son test. Trois des dépôts suivants en descendent ; aucun n’a réécrit son `server.py`.
-
-<!-- slide bg=night eyebrow="08 — La passerelle" kicker="MCPortal · InseeFrLab · Rust 1.88 · 12 novembre 2026" foot="Rust, rustls, rmcp — aucune dépendance système" -->
+<!-- slide bg=paper eyebrow="08 — L’idée de passerelle" spread kicker="mcpgateway · Python · octobre 2026" foot="Mirlon382/mcpgateway — le prototype qui a validé l’idée" -->
 
 ## Trop de serveurs est un problème de contexte, pas de transport.
 
-Une passerelle Rust lit un registre YAML et expose tous les serveurs déclarés comme **un seul serveur**. Trois outils au lieu de quarante :
+### Le problème
+Chaque serveur MCP ajoute ses descriptions d’outils au contexte du modèle, et une adresse à configurer dans chaque client.
+
+Découper McpDiffusion l’aggrave : plus de serveurs, et plus personne pour dire lequel répond à quelle question.
+:::
+### L’idée
+Un seul point d’entrée devant tous les serveurs.
+
+```rows
+Sans passerelle | une adresse par serveur ; tous les outils de tous les serveurs dans le contexte
+Avec | une seule adresse ; le modèle cherche l’outil dont il a besoin, puis l’appelle
+Ajouter un serveur | une ligne dans un registre — aucun client à reconfigurer
+Orienter | un guide dit quelle source répond à quel type de question
+```
+:::full
+Un prototype en Python, mcpgateway, a suffi à valider l’idée. Restait à décider pour qui, et avec quoi l’écrire.
+
+<!-- slide bg=night eyebrow="09 — Deux passerelles" spread kicker="Un usage externe, un usage interne" foot="MCPortal V1 : pas d’authentification (ADR-0005) · issue #8 : serveurs authentifiés" -->
+
+## Une passerelle qu’on annonce, une passerelle qu’on garde.
+
+### Publique — annoncée
+Le point d’entrée qu’on communique à l’extérieur : les serveurs MCP de l’Insee, et ceux d’autres administrations.
+
+```rows
+Pour qui | tout utilisateur d’un client MCP : Claude, ChatGPT, un éditeur
+Amonts | les serveurs Insee — et l’IGN, déjà fédéré dans la démo
+Données | publiques, en lecture seule
+État | en démonstration : mcportal.lab.sspcloud.fr/mcp
+```
+:::
+### Interne — à construire
+Le point d’entrée des agents de l’Insee : exposer des ressources et des outils aux data scientists et aux informaticiens.
+
+```rows
+Pour qui | data scientists et informaticiens de l’Insee
+Amonts | des serveurs internes, que chaque équipe déclare au registre
+Données | ce qui ne sort pas : il faut une authentification
+État | visé ; la V1 n’authentifie ni les appelants ni les amonts
+```
+:::full
+Ajouter un serveur à l’une ou à l’autre, c’est une ligne de YAML : la question « où publier mon MCP ? » a enfin une réponse.
+
+<!-- slide bg=paper eyebrow="10 — MCPortal" kicker="InseeFrLab/MCPortal · Rust 1.88 · novembre 2026" foot="rmcp, rustls, bm25 — aucune dépendance système · 9 ADR · 46 tests" -->
+
+## Réécrite en Rust, pour la performance et la sûreté.
+
+La passerelle lit le registre et expose tous les serveurs déclarés comme **un seul serveur** — trois outils au lieu de quarante :
 
 ```rows
 search_tools | recherche plein texte (BM25) sur l’inventaire ; rend le nom et le schéma d’entrée
 call_tool | appelle un outil amont par son nom complet `{serveur}_{outil}`, après validation JSON Schema
 send_feedback | trace un retour utilisateur dans les journaux, étiquette FEEDBACK
 ```
+
+Le catalogue est servi en ressources — `catalog://servers`, `/domains`, `/guide` — lisibles sans consommer de contexte.
 :::
 <figure>
 <svg viewBox="0 0 780 300" role="img" aria-label="Client, passerelle, trois serveurs amont">
@@ -213,83 +242,178 @@ send_feedback | trace un retour utilisateur dans les journaux, étiquette FEEDBA
 </svg>
 <figcaption>Démo : mcportal.lab.sspcloud.fr/mcp, données Insee et IGN. Protocole 2026-07-28, et clients antérieurs.</figcaption>
 </figure>
-
-Le catalogue est aussi servi en ressources — `catalog://servers`, `/domains`, `/guide` — lisibles sans consommer de contexte.
 :::full
-Relais transparent (progression, annulation, échanges multi-tours) · un amont en panne ne casse ni le catalogue ni les autres · journaux JSON, métriques Prometheus, `/health`, `/ready` : déployable tel quel.
+```stats
+≈ 0,9 ms | surcoût mesuré par appel relayé
+3 400 | lignes de Rust
+0 | session : plusieurs répliques, sans affinité
+```
 
-<!-- slide bg=paper eyebrow="09 — DataVizMCP" kicker="insee-viz-mcp · 24 novembre 2026 · MCP Apps" foot="Chaque rendu est audité contre la figure qu’il copie — docs/conformity.md" ratio="0.78fr 1.22fr" -->
+Relais transparent (progression, annulation, échanges multi-tours) · un amont en panne ne casse ni le catalogue ni les autres · journaux JSON, métriques Prometheus, `/health`, `/ready`.
 
-## Un modèle ne doit pas improviser une figure.
+<!-- slide bg=night eyebrow="11 — Explorer" kicker="72 intentions annotées · catalogues de 22 à 1 200 outils" foot="mcpgateway · bench/REPORT.md · branche feat/clef-search — un seul annotateur, distracteurs générés" ratio="0.9fr 1.1fr" -->
 
-Demandez « un graphique » à un modèle généraliste : vous obtenez un donut en dégradé et un axe tronqué. Ce serveur répond avec les formes que l’Insee publie réellement — **232 figures, 116 publications**, comptées dans les spécifications Highcharts servies en XML sur insee.fr.
+## Essayer des modèles de décision et des classifieurs pour choisir le bon outil.
+:::full
+```stats
+74,2 % → 95,5 % | top-1 à 22 outils, BM25 → modèle
+< 1 ms → 1,0 s | latence par recherche
+5 à 7 / 72 | requêtes sans aucun résultat en BM25
+```
+:::
+BM25 ne décroche pas avec la taille du catalogue : il échoue sur le **type de requête**. Sigles et paraphrases ne partagent aucun mot avec les descriptions.
+
+Le modèle — clef-flash 9B, en local sur un GPU 16 Go — coûte environ 45 ms par outil du catalogue, à chaque recherche.
+:::
+| Type de requête, 250 outils | BM25 | Modèle de décision |
+|---|---|---|
+| Vocabulaire exact | 100 % | 100 % |
+| Paraphrase | 65 % | 95 % |
+| Sigle, hors vocabulaire | 30 % | 70 % |
+| Ambiguïté entre outils voisins | 62 % | 100 % |
+| Requête en anglais | 75 % | 100 % |
+:::full
+**Verdict du rapport :** garder le modèle, mais derrière un filtre par facette — le client nomme le domaine, la passerelle présélectionne 20 à 60 outils, le modèle les classe. MCPortal sert aujourd’hui du BM25 (ADR-0006).
+
+<!-- slide bg=paper eyebrow="12 — Le socle commun" spread kicker="McpSquelette · novembre 2026 · « Just the tools. »" foot="Python 3.12 · FastMCP 4 · uv · une seule commande pour démarrer" -->
+
+## Ce qui restait à écrire à chaque fois, écrit une fois.
+
+Les projets MCP se multiplient, dedans comme dehors, et la même liste revient à chaque serveur. Le gabarit la prend en charge : vous écrivez vos modèles et vos fonctions d’outil — sans avoir à connaître le protocole.
 
 ```rows
-Courbe | 53 figures · 23 %
-Barres horizontales | 48 · 21 % — dont 14 empilées
-Colonnes | 41 · 18 % — dont 12 empilées
-Carte | 40 · 17 % — choroplèthe, et 9 en symboles
-Combo | 18 · 8 % — colonnes + courbe, second axe
+Configuration | une classe typée, lue de l’environnement ou d’un `.env`
+Journalisation | une ligne par événement, niveau réglable, middleware requête et outil
+Limitation | fenêtre glissante par adresse cliente, 100 req/min par défaut
+Contrat d’erreur | un type d’exception dont le message atteint réellement l’appelant, avec des codes
+Hôtes et origines | contrôle de `Host` et `Origin` contre une liste blanche
+```
+:::
+```rows
+Durée de vie | un client HTTP et un magasin d’état, ouverts au démarrage, fermés à l’arrêt
+Consignes | le texte de poignée de main, et vos docstrings comme descriptions d’outils
+Transports | Streamable HTTP pour un serveur déployé, stdio pour un client qui lance le processus
+Portes qualité | ruff, pytest qui parle le vrai protocole, les deux à chaque push
+Guide d’agent | `skills/mcpsquelette/SKILL.md` : comment ajouter un outil correctement
+```
+
+McpRmes et McpMelodi en sont issus ; insee-viz et mcp_skills aussi. Aucun n’a réécrit son `server.py`.
+
+<!-- slide bg=night eyebrow="13 — Empaqueter et livrer" kicker="Du clone au cluster" foot="scripts/rename.py · scripts/new_tool.py · Dockerfile · k8s/manifest.yaml · .github/workflows/ci.yml" spread -->
+
+## Un serveur standard se livre comme un serveur standard.
+
+```flow
+1 · cloner | `git clone`, `uv sync` | Python 3.12 et uv : rien d’autre à installer.
+2 · nommer | `rename.py` | Paquet, distribution, commande du conteneur, imports des tests.
+3 · écrire | `new_tool.py` | Modèles, fonction, test protocolaire, enregistrement : quatre fichiers.
+4 · vérifier | ruff, pytest | Les tests appellent l’outil par un vrai client `fastmcp.Client`.
+5 · empaqueter | `docker build` | Multi-étapes, non-root, `uv sync --locked`. La CI attend le healthcheck.
+6 · livrer | `kubectl apply` | Service, Deployment, Ingress, avec les variables qui comptent.
+```
+
+```text
+client → Host/Origin → ErrorHandling → RateLimit → Timing → Logging → votre outil
+```
+
+La même chaîne de middlewares dans chaque serveur, donc les mêmes journaux, les mêmes codes d’erreur et le même manifeste : ce qui est standard à écrire devient standard à exploiter.
+
+<!-- slide bg=paper eyebrow="14 — Prototype : insee-viz" kicker="insee-viz-mcp · novembre 2026 · MCP Apps" foot="Mirlon382/insee-viz-mcp · sept outils · 96 tests · un POC, pas un produit" ratio="0.78fr 1.22fr" -->
+
+## Un cas d’usage, un prototype — le temps d’un trajet.
+
+Un besoin exprimé : des figures au format Insee, directement dans la conversation. Le prototype y répond à la volée, écrit depuis les transports.
+
+```rows
+Le socle | McpSquelette : rien à réécrire, seulement les outils
+La fabrication | 9 issues, 10 PR, 96 tests — en une soirée, par l’agent
+Le statut | un POC : du code classique sur le squelette, fusionné sans revue
+Le garde-fou | 232 figures publiées recensées : aucune n’est un camembert, le serveur le refuse
 ```
 :::
 <figure>
 <img src="assets/figure-barres.png" alt="Figure Insee rendue par le serveur : temps d’accès aux services de la vie courante">
-<figcaption>Rendu par le serveur — de 2,3 à 8,1 minutes selon le type de commune, avec le bloc Lecture / Champ / Source.</figcaption>
+<figcaption>Rendu par le serveur — une figure au format Insee, avec le bloc Lecture / Champ / Source.</figcaption>
 </figure>
 :::full
-Le modèle remplit un schéma typé ; le serveur valide les métadonnées et rend un SVG déterministe. **47 % des figures publiées portent quatre séries ou plus**, 19 % sont empilées, et **aucune des 232 n’est un camembert**.
+Un dépôt public se travaille de n’importe où, avec n’importe quel agent : c’est ce qui rend possible un prototype entre deux gares.
 
-<!-- slide bg=paper eyebrow="10 — Le portefeuille" spread kicker="Quatre mois, six dépôts, une seule grammaire" foot="Mirlon382/* · McpDiffusion et MCPortal sous InseeFrLab" -->
+<!-- slide bg=night eyebrow="15 — Prototype : mcp_skills" spread kicker="mcp_skills · novembre 2026 · Skills over MCP" foot="Mirlon382/mcp_skills · quatre outils en lecture seule · licence MIT" -->
 
-## Ce qui se répète est devenu le socle.
+## Une seule copie des skills, servie à tous les agents.
 
-| Couche | Dépôt | Rôle |
-|---|---|---|
-| Clients | Claude Code, ChatGPT, VS Code, Cursor | le protocole, des deux côtés |
-| Passerelle | **MCPortal** · Rust · 12/11 | trois outils au lieu de quarante, catalogue en ressources |
-| Serveurs | **McpRmes** · 19/11 | le sens — ontologie, 711 graphes |
-| | **McpMelodi** · 19/11 | la mesure — catalogue, observations |
-| | **DataVizMCP** · 24/11 | la forme — sept figures, MCP Apps |
-| | **mcp_skills** · 28/11 | le mode d’emploi — des Skills servis en MCP |
-| Socle | **McpSquelette** · 16/11 | ce dont les trois serveurs descendent |
-| Sources | rdf.insee.fr · api.insee.fr · insee.fr | ce que personne ne réécrit |
+Un *skill* est un dossier : un `SKILL.md` et les fichiers qu’il cite. Au lieu d’une copie par poste, les skills vivent dans un dépôt, partent dans une image, et chaque agent lit la même version.
 
-Le POC d’août est resté le laboratoire : c’est là que les erreurs ont été trouvées. Les serveurs de novembre sont ce qu’on obtient quand on cesse de les corriger une par une.
+```rows
+`tools/call` | quatre outils pour tout client : `skills_list`, `skill_search`, `skill_load`, `skill_read_file`
+`resources/read` | chaque fichier en `skill://…`, avec un manifeste de tailles et d’empreintes SHA-256
+`skills/list` | l’extension Skills : le catalogue, sans rien télécharger
+```
+:::
+### Divulgation progressive
+Les métadonnées, puis les consignes, puis un fichier à la fois. Trente skills coûtent en contexte trente phrases courtes.
 
-<!-- slide bg=night eyebrow="11 — Travailler avec un agent" kicker="9 issues · 10 pull requests · 0 fusion sans revue" foot="insee-viz-mcp — 9 issues fermées, 10 PR fusionnées, 96 tests" spread -->
+### Ce que le gabarit a rendu possible
+Dépôt créé à 15 h 55, PR ouverte par l’agent à 16 h 23, fusionnée à 16 h 29. L’infrastructure était déjà écrite : il ne restait que le métier.
+:::full
+```stats
+34 min | du dépôt créé à la PR fusionnée
+42 fichiers | +4 292 lignes, une seule PR
+39 tests | tous à travers le vrai protocole
+```
 
-## J’écris le problème.<br>L’agent écrit la branche.
+<!-- slide bg=paper eyebrow="16 — Publier" spread kicker="Tous les dépôts cités ici sont publics" foot="Apache-2.0 · MIT · Etalab 2.0 — étiquette bêta sur chaque dépôt" -->
 
-DataVizMCP a été construit comme ça : neuf issues rédigées à la main, dix *pull requests* ouvertes par un compte dédié, une par issue, chacune fusionnée après revue.
+## Public, donc auditable — par des gens et par des agents.
+
+### L’IA travaille librement
+Code public, données publiques : rien de confidentiel à protéger. N’importe quel modèle peut lire le dépôt, l’auditer, ouvrir des issues et coder des fonctionnalités.
+:::
+### La valeur se montre
+Une URL de démonstration, un README dont chaque sortie a été réellement renvoyée par le serveur : on ne décrit pas le produit, on le fait essayer.
+:::
+### Les bases s’auditent
+Un serveur qui interroge une source en révèle l’état : ce qu’elle contient, ce qui manque, ce qui ne répond pas comme documenté.
+:::full
+
+```rows
+Coût évité | les précautions qu’impose un dépôt fermé : quel modèle a le droit de lire quoi
+Coût accepté | écrire pour être lu : README vérifiés, limites dites, étiquette bêta partout
+```
+
+Publier n’a pas été la dernière étape : c’est ce qui a accéléré toutes les autres.
+
+<!-- slide bg=night eyebrow="17 — Travailler avec un agent" kicker="Un brief · des issues · des pull requests" foot="Compte mirlon-agent : collaborateur en écriture · main protégée sur insee-viz-mcp et McpRmes" spread -->
+
+## J’écris le brief.<br>L’agent audite, propose, code.
 
 ```flow
-1 · humain | Issue | Le comportement attendu, les cas limites, la définition de « fini ».
-2 · agent | Branche | Il lit le dépôt, le gabarit et la documentation du framework.
-3 · agent | PR + tests | ruff, pytest sur le vrai protocole, un commit par intention.
-4 · humain | Revue | Le diff, pas le récit. Ce qui n’est pas testé ne passe pas.
-5 · humain | Fusion | La signature reste humaine : c’est elle qui engage l’institution.
+1 · humain | Brief | L’intention, le périmètre, la définition de « fini ».
+2 · agent | Audit, issues | Il lit le dépôt, le gabarit et la documentation, puis rédige les issues.
+3 · humain | Relecture | Les issues sont relues et corrigées avant qu’une ligne soit écrite.
+4 · agent | Branche, PR, tests | Une PR par issue ; ruff, pytest sur le vrai protocole.
+5 · humain | Revue, fusion | À la mesure de l’enjeu : relue pour un serveur publié, directe pour un POC.
 ```
 :::full
-```prs
-#10 | feat(style) : palette web Insee + primitives de mise en page mesurées | fusionnée
-#11 | feat(series) : 9 courbes, 8 barres groupées, second axe, axe log | fusionnée
-#16 | feat(maps) : quatre rampes, libellés Insee, crédit, carte en symboles | fusionnée
-#19 | chore : image publiée sur étiquette, SECURITY, actions ouvertes | fusionnée
+```rows
+insee-viz-mcp | 9 issues, 10 PR (#10 à #19) en une soirée — un POC, fusionné sans revue
+McpRmes #1 | dire dans chaque description d’outil que RMeS ne contient pas de séries statistiques
+McpRmes #2 | quatre outils de catalogue, métadonnées de page, ressource des vocabulaires
+mcp_skills #1 | un serveur MCP publiant des Agent Skills sur l’architecture McpSquelette
+MCPortal #2 | revue : bornes sur les entrées client, noms de serveur, guide de déploiement
 ```
-:::
-Le compte `mirlon-agent` est séparé, son jeton limité aux dépôts concernés : pas d’OAuth large sur le compte principal.
-:::
-Jamais de `push` sur `main` : une branche, une PR, une revue. La protection de branche rend la règle exécutoire, pas seulement promise.
 
-<!-- slide bg=paper eyebrow="12 — Le poste de travail de l’agent" kicker="Ce qu’on donne à lire décide de ce qu’il écrit" foot="docs.gofastmcp.com · skills/mcpsquelette · .claude/rules · pytest" -->
+L’agent a son propre compte : il n’agit jamais sous mon identité, et tout ce qu’il fait reste lisible dans l’historique public.
+
+<!-- slide bg=paper eyebrow="18 — Le poste de travail de l’agent" kicker="Ce qu’on donne à lire décide de ce qu’il écrit" foot="docs.gofastmcp.com · skills/mcpsquelette · .claude/rules · pytest" -->
 
 ## La documentation, servie par le protocole qu’elle décrit.
 
 ### 01 · La doc du framework en MCP
 FastMCP publie sa documentation derrière un serveur MCP : l’agent lit la référence du framework *dans* le protocole qu’il utilise. Plus de version périmée dans un prompt.
 
-### 02 · Un mode d’emploi dans le dépôt
-Chaque dépôt porte son `SKILL.md` : quand appeler quel outil, quels pièges. Le gabarit en livre un ; `mcp_skills` le publie comme serveur.
+### 02 · Un skill dans le dépôt
+Le gabarit livre son `SKILL.md` : quand appeler quel outil, quels pièges. `mcp_skills` publie ces skills comme un serveur.
 :::
 ### 03 · Des règles opposables
 `.claude/rules/` : erreurs, journalisation, Python, git. Courtes, vérifiables, versionnées avec le code qu’elles gouvernent.
@@ -308,33 +432,34 @@ async def search_rmes_graphs(
 :::full
 Les dépendances injectées ne figurent pas dans le schéma vu par le modèle : l’outil expose ce qu’il faut, pas ce qu’il utilise.
 
-<!-- slide bg=paper eyebrow="13 — Ce que ça change pour une institution" spread kicker="Trois choses qui survivront au prochain framework" foot="McpSquelette · MCPortal · DataVizMCP — tous en bêta, tous réversibles" -->
+<!-- slide bg=night eyebrow="19 — Auditer les bases" spread kicker="Ce que les serveurs ont appris sur leurs sources" foot="README de McpRmes et McpMelodi · docs/report.md · docs/conformity.md" -->
 
-## Le code se réécrit.<br>Le contrat, non.
-
-### Ce qui se réutilise
-Pas les outils : le contrat d’erreur, les limites de débit, les instructions de poignée de main, les tests qui parlent le protocole. C’est ce qui a été extrait dans le gabarit.
-:::
-### Ce qui se publie
-Un serveur MCP est un produit éditorial. Dire ce qu’il ne sait pas — bêta, instantanés de juillet 2026, index absent — est une fonctionnalité, pas un aveu.
-:::
-### Ce qui reste humain
-Le périmètre, la revue, la mise en production. L’agent propose un diff ; il n’engage pas l’institution qui le signe.
-:::full
+## Brancher un modèle sur une source, c’est aussi l’auditer.
 
 ```rows
-Coût évité | réécrire l’infrastructure à chaque source : configuration, journaux, limites, conteneur, manifestes
-Coût accepté | une revue par PR, et un compte agent à administrer comme un collègue
+RMeS : le périmètre | 711 graphes, 4 476 969 triplets — et presque aucun chiffre, hors populations légales 2010-2016. Désormais écrit dans chaque description d’outil.
+RMeS : le moteur | le point SPARQL tourne sous Virtuoso : pas de `TRIM()`. L’erreur du serveur dit quoi écrire à la place.
+RMeS : la qualité | deux formes de rapports coexistent — SIMS Eurostat et SIMS-FR Insee — normalisées en une seule liste d’attributs.
+Melodi : le catalogue | 163 jeux de données, 31 champs de métadonnées, sans clé — mais pas d’index de recherche publié.
+McpDiffusion | huit marqueurs `# Business rule:` : des questions auxquelles seuls les propriétaires des données peuvent répondre.
+insee.fr : les figures | 232 figures recensées dans 116 publications : aucune n’est un camembert, 47 % portent quatre séries ou plus.
 ```
 
-La question n’est plus « peut-on exposer nos données à un modèle ? » mais « quel contrat passe la revue, et qui le signe ? ».
+Chaque constat est reproductible par n’importe qui : la source est ouverte, le serveur aussi.
 
-<!-- slide layout=end bg=night eyebrow="14 — Pour finir" kicker="Ce que le protocole ne standardise pas" foot="novembre 2026" -->
+<!-- slide bg=paper eyebrow="20 — Le portefeuille" spread kicker="Neuf mois · une seule grammaire" foot="Mirlon382/* · McpDiffusion et MCPortal sous InseeFrLab" -->
 
-# Le protocole standardise le transport. Ni le jugement, ni la mise en production.
+## Ce qui se répète est devenu le socle.
 
-Mirlon382/McpRmes · McpMelodi · McpSquelette<br>mcp_skills · insee-viz-mcp · McpPrez<br>InseeFrLab/McpDiffusion · MCPortal
-:::
-Questions — et si vous voulez une démonstration, le serveur RMeS répond sans base de données.
+| Couche | Dépôt | Rôle |
+|---|---|---|
+| Clients | Claude Code, ChatGPT, VS Code, Cursor | le protocole, des deux côtés |
+| Passerelles | **MCPortal** · Rust · nov. | une publique et annoncée, une interne à construire |
+| Serveurs | **McpRmes** · oct. | le sens — ontologie, sept outils |
+| | **McpMelodi** · oct. | la mesure — catalogue, observations |
+| Prototypes | **insee-viz-mcp** · nov. | la forme — sept outils, MCP Apps |
+| | **mcp_skills** · nov. | les skills — servis en MCP |
+| Socle | **McpSquelette** · nov. | ce dont les quatre serveurs sont issus |
+| Laboratoire | **McpDiffusion** · mars → août · **mcpgateway** · oct. | là où les erreurs ont été trouvées |
 
-Étiquette bêta sur chaque dépôt ; aucun n’est un produit officiel de l’Insee.
+Le POC est resté le laboratoire. Les serveurs de l’automne sont ce qu’on obtient quand on cesse de corriger les erreurs une par une.

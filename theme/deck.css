@@ -77,6 +77,7 @@ code{font-family:var(--mono);font-size:.88em;letter-spacing:-.01em}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start}
 .cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:50px;align-items:start}
 .cols > * + *, .cols3 > * + *{margin-top:22px}
+.cols > div + div, .cols3 > div + div{margin-top:0}
 .cols > div > * + *, .cols3 > div > * + *{margin-top:24px}
 .cols h3 + p,.cols3 h3 + p{margin-top:8px}
 
@@ -134,6 +135,7 @@ svg{display:block;width:100%;height:auto}
 .band{display:grid;gap:18px}
 .band > * + *{margin-top:16px}
 .band p,.band .small{font-size:20px;line-height:1.45;color:var(--muted)}
+.band blockquote p{font-size:inherit;line-height:inherit;color:inherit}
 .cols svg{width:100%}
 svg text{font-family:var(--mono);font-size:18px;fill:var(--text)}
 svg text.m{fill:var(--muted);font-size:15px;letter-spacing:.08em}
