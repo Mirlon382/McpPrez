@@ -75,3 +75,10 @@ Joindre `McpPrez-fr.pdf` ou `McpPrez-en.pdf` (≈ 330 Ko, une page par slide, 16
 Les chiffres cités viennent des dépôts eux-mêmes : `docs/report.md` de McpDiffusion, les comptages
 de McpRmes et McpMelodi, `docs/conformity.md` d’insee-viz-mcp, la spécification MCP `2026-07-28`.
 Chaque dépôt porte l’étiquette bêta ; aucun n’est un produit officiel de l’Insee.
+
+## Crédits
+
+Polices : Newsreader (Production Type, pour Google) et IBM Plex Sans / Mono (IBM), sous
+SIL Open Font License 1.1 — texte complet dans `theme/fonts/OFL.txt`. Ces licences couvrent les
+fichiers de police, pas le contenu de la présentation.
+La figure de la slide 9 est un rendu du serveur DataVizMCP (`Mirlon382/insee-viz-mcp`).
