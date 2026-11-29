@@ -1,0 +1,7 @@
+.uv/
+.pw/
+.venv/
+__pycache__/
+shots/
+shots2/
+*.pyc
