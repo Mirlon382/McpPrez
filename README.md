@@ -61,9 +61,13 @@ sont mémorisées d’une session à l’autre. Chaque PDF est produit dans une 
 
 ## Publier sur GitHub Pages
 
-`index.html` est versionné : *Settings → Pages → Deploy from a branch → `main` / root* suffit.
-Le workflow `.github/workflows/pages.yml` fait la même chose en reconstruisant depuis les deux
-`slides.*.md` à chaque push sur `main` (nécessite *Settings → Pages → Source : GitHub Actions*).
+Une seule chose à faire, une fois : *Settings → Pages → **Source : GitHub Actions***.
+Ensuite, chaque push sur `main` déclenche `.github/workflows/pages.yml`, qui reconstruit `index.html`
+depuis les deux `slides.*.md`, vérifie que le build est reproductible (diff avec le HTML versionné),
+puis publie `index.html` et les deux PDF. L’URL est `https://mirlon382.github.io/McpPrez/`.
+
+Tant que Pages n’est pas activé, le job `build` passe et seul le job `deploy` échoue
+(`Failed to create deployment … Ensure GitHub Pages has been enabled`).
 
 ## Envoyer par mail
 
